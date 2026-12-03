@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Declaration &amp; Final Review — Maatram Foundation{% endblock %}
+{% block page_title %}Declaration &amp; Final Review{% endblock %}
+{% block page_subtitle %}Review all details before locking and submitting your application.{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="actions">
+    <div>
+      <h2>Declaration &amp; Final Review</h2>
+      <p class="sub">Review the information below before final submission.</p>
+    </div>
+    <span class="pill {{ 'ok' if report.counts.advisory == 0 else 'warn' }}">
+      {{ 'Validation Passed' if report.counts.advisory == 0 else report.counts.advisory ~ ' Advisory Item(s)' }}
+    </span>
+  </div>
+
+  {% include "student/_review_summary.html" %}
+
+  <div class="notice">
+    Please ensure that all information and uploaded documents are correct. Any mismatch may be referred for manual verification. Once submitted, this application is permanently locked.
+  </div>
+
+  <form method="post" action="{{ url_for('student.submit_application') }}" id="final-submit-form" novalidate>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="section">
+      <h3>Applicant Declaration</h3>
+      <p class="hint">{{ declaration_text }}</p>
+      <div class="field{% if error %} has-error{% endif %}">
+        <label class="check-row">
+          <input type="checkbox" id="declaration_accepted" name="declaration_accepted" required>
+          <span>I declare that the information provided is true and the uploaded documents belong to me.</span>
+        </label>
+        {% if error %}<p class="err" id="declaration-err">{{ error }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="actions">
+      <a class="btn secondary" href="{{ url_for('student.validate_application') }}">&larr; Back</a>
+      <span class="hint">Step 5 of 5</span>
+      <button class="btn primary" type="submit" id="submit-app-btn">Submit Final Application &rarr;</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/submit.js') }}"></script>{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, select %}
+{% block title %}Phase 1: Personal &amp; Family — Maatram Foundation{% endblock %}
+{% block page_title %}Phase 1: Personal &amp; Family Details{% endblock %}
+{% block page_subtitle %}Enter applicant, parent/guardian, sibling, and residential address details.{% endblock %}
+{% block content %}
+<form method="post" class="card" novalidate>
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <div class="actions">
+    <div>
+      <h2>Phase 1: Personal &amp; Family Details</h2>
+      <p class="sub">Enter the applicant's personal and family information.</p>
+    </div>
+    <span class="pill {{ 'ok' if app_row.personal_saved else '' }}">{{ 'Saved' if app_row.personal_saved else 'Draft' }}</span>
+  </div>
+
+  <div class="section">
+    <h3>Applicant Details</h3>
+    <div class="grid">
+      {{ field("student_name", "Full name *", form, errors, "text", 'maxlength="120" autocomplete="name" placeholder="Enter applicant name"') }}
+      {{ field("dob", "Date of birth", form, errors, "date") }}
+      <div class="field">
+        <label>Phone number (registered)</label>
+        <input value="{{ student.mobile }}" disabled>
+      </div>
+      {{ field("email", "Email address", form, errors, "email", 'maxlength="160" placeholder="name@example.com"') }}
+      <div class="field">
+        <label>Aadhaar number (masked)</label>
+        <input value="{{ masked }}" disabled>
+      </div>
+      {{ field("community", "Community", form, errors, "text", 'maxlength="60" placeholder="Enter community"') }}
+      {{ field("religion", "Religion", form, errors, "text", 'maxlength="60" placeholder="Enter religion"') }}
+      {{ select("first_graduate", "First graduate?", yes_no, form, errors) }}
+      {{ field("referral_source", "Referral source", form, errors, "text", 'maxlength="160" placeholder="How did you hear about us?"', span2=true) }}
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Parent / Guardian Details</h3>
+    <div class="grid">
+      <div class="field span-full">
+        <label for="family_situation">Family situation</label>
+        <select id="family_situation" name="family_situation">
+          {% for val, lbl in family_situations %}
+          <option value="{{ val }}" {% if form.get('family_situation', 'two_parent') == val %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {{ field("father_name", "Father's name", form, errors, "text", 'maxlength="120" placeholder="Father\'s name (if applicable)"') }}
+      {{ field("father_phone", "Father's phone number", form, errors, "tel", 'inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"') }}
+      {{ field("father_occupation", "Father's occupation", form, errors, "text", 'maxlength="120" placeholder="Occupation"') }}
+      {{ field("father_income", "Father's annual income (₹)", form, errors, "text", 'inputmode="decimal" placeholder="Annual income"') }}
+
+      {{ field("mother_name", "Mother's name", form, errors, "text", 'maxlength="120" placeholder="Mother\'s name (if applicable)"') }}
+      {{ field("mother_phone", "Mother's phone number", form, errors, "tel", 'inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"') }}
+      {{ field("mother_occupation", "Mother's occupation", form, errors, "text", 'maxlength="120" placeholder="Occupation"') }}
+      {{ field("mother_income", "Mother's annual income (₹)", form, errors, "text", 'inputmode="decimal" placeholder="Annual income"') }}
+
+      {{ field("guardian_name", "Guardian name (if applicable)", form, errors, "text", 'maxlength="120" placeholder="Guardian name"') }}
+      {{ field("guardian_relation", "Guardian relationship", form, errors, "text", 'maxlength="60" placeholder="e.g. Uncle, Aunt"') }}
+      {{ select("maatram_sibling", "Any Maatram alumni / current student in family?", yes_no, form, errors, span2=true) }}
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Sibling Details</h3>
+    <div id="siblings" data-roles='{{ roles|tojson }}'>
+      {% if not sib_rows %}
+      <p class="notice" id="no-siblings-msg">No siblings added yet. Click <strong>+ Add another sibling</strong> if applicable.</p>
+      {% endif %}
+      {% for s in sib_rows %}
+      <div class="sibling" data-role="{{ s.role }}">
+        <div class="sibling-head">
+          <strong class="sib-title">Sibling #{{ loop.index }}</strong>
+          <button type="button" class="link remove-sibling">Remove sibling</button>
+        </div>
+        <div class="grid three">
+          <div class="field"><label>Name</label><input name="sib_name" value="{{ s.name }}" maxlength="120"></div>
+          <div class="field"><label>Phone number</label><input name="sib_phone" value="{{ s.phone }}" inputmode="numeric" maxlength="10"></div>
+          <div class="field"><label>Role</label>
+            <select name="sib_role" class="sib-role"><option value="">Select</option>
+              {% for k, v in roles.items() %}<option value="{{ k }}" {% if s.role == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="role-fields" data-for="school">
+          <div class="field"><label>School name</label><input name="sib_school_name" value="{{ s.school_name }}"></div>
+          <div class="field"><label>Class / Standard</label><input name="sib_class_standard" value="{{ s.class_standard }}"></div>
+        </div>
+        <div class="role-fields" data-for="college">
+          <div class="field"><label>College name</label><input name="sib_college_name" value="{{ s.college_name }}"></div>
+          <div class="field"><label>Course / Degree</label><input name="sib_course" value="{{ s.course }}"></div>
+          <div class="field"><label>Year of study</label><input name="sib_year_of_study" value="{{ s.year_of_study }}"></div>
+        </div>
+        <div class="role-fields" data-for="job">
+          <div class="field"><label>Company / Organization</label><input name="sib_organization" value="{{ s.organization }}"></div>
+          <div class="field"><label>Designation</label><input name="sib_designation" value="{{ s.designation }}"></div>
+          <div class="field"><label>Monthly income (₹)</label><input name="sib_monthly_income" value="{{ s.monthly_income }}" inputmode="decimal"></div>
+        </div>
+        {% if errors.get('sibling_' ~ loop.index0) %}<p class="err">{{ errors['sibling_' ~ loop.index0] }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <button type="button" class="btn secondary" id="add-sibling">+ Add another sibling</button>
+  </div>
+
+  <div class="section">
+    <h3>Permanent Address</h3>
+    <div class="grid">
+      {% for k, label, mx in address_fields %}{{ field("perm_" ~ k, label ~ " *", form, errors, "text", 'maxlength="' ~ mx ~ '"') }}{% endfor %}
+      {{ field("perm_pincode", "PIN code *", form, errors, "text", 'inputmode="numeric" maxlength="6" placeholder="6-digit PIN"') }}
+    </div>
+  </div>
+
+  <div class="section" id="current-address">
+    <h3>Current Residential Address</h3>
+    <div class="field">
+      <label class="check-row">
+        <input type="checkbox" name="same_as_permanent" id="same-as-permanent" {% if form.get('same_as_permanent') %}checked{% endif %}>
+        <span>Same as permanent address</span>
+      </label>
+    </div>
+    <div id="current-fields" class="grid">
+      {% for k, label, mx in address_fields %}{{ field("curr_" ~ k, label ~ " *", form, errors, "text", 'maxlength="' ~ mx ~ '"') }}{% endfor %}
+      {{ field("curr_pincode", "PIN code *", form, errors, "text", 'inputmode="numeric" maxlength="6" placeholder="6-digit PIN"') }}
+    </div>
+  </div>
+
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('student.dashboard') }}">&larr; Back to Dashboard</a>
+    <span class="hint">Step 1 of 5</span>
+    <button class="btn primary" type="submit">Save &amp; Continue &rarr;</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/personal.js') }}"></script>{% endblock %}

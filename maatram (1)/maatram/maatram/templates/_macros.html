@@ -1,0 +1,21 @@
+{% macro field(name, label, form, errors, type="text", attrs="", hint="", span2=false) %}
+<div class="field{% if span2 %} span-full{% endif %}{% if errors.get(name) %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ form.get(name, '') }}" {{ attrs|safe }}
+         {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-err"{% endif %}>
+  {% if hint and not errors.get(name) %}<p class="hint">{{ hint }}</p>{% endif %}
+  {% if errors.get(name) %}<p class="err" id="{{ name }}-err">{{ errors[name] }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro select(name, label, options, form, errors, span2=false) %}
+<div class="field{% if span2 %} span-full{% endif %}{% if errors.get(name) %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}</label>
+  <select id="{{ name }}" name="{{ name }}"
+          {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-err"{% endif %}>
+    <option value="">Select</option>
+    {% for o in options %}<option value="{{ o }}" {% if form.get(name) == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+  </select>
+  {% if errors.get(name) %}<p class="err" id="{{ name }}-err">{{ errors[name] }}</p>{% endif %}
+</div>
+{% endmacro %}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Maatram Foundation{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('student.dashboard') if session.get('student_id') else url_for('student.entry') }}">
+    &#9672; Maatram Foundation
+    <small>SCHOLARSHIP APPLICATION &amp; VERIFICATION PORTAL</small>
+  </a>
+  {% if session.get('student_id') and nav_student %}
+  <div class="user-bar">
+    <span class="user-meta">APPLICANT PORTAL &nbsp;|&nbsp; {{ nav_student.mobile }} &nbsp;|&nbsp; {{ nav_masked }}{% if nav_app and nav_app.application_no %} &nbsp;|&nbsp; <strong>{{ nav_app.application_no }}</strong>{% endif %}</span>
+    <a class="nav-pill-btn" href="{{ url_for('student.dashboard') }}">Dashboard</a>
+    <form method="post" action="{{ url_for('student.logout') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="nav-pill-btn" type="submit">Sign out</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="user-bar">
+    <span class="user-meta">APPLICANT PORTAL</span>
+  </div>
+  {% endif %}
+</header>
+
+<main id="main" class="wrap">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% if msgs %}
+    <div class="flash-stack">
+      {% for cat, msg in msgs %}
+      <div class="flash {{ cat }}" role="status">{{ msg }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  {% if session.get('student_id') and nav_stages and active_step %}
+  <div class="intro">
+    <div>
+      <h1>{% block page_title %}Maatram Foundation Scholarship Application{% endblock %}</h1>
+      <p>{% block page_subtitle %}Complete all five phases to validate your documents and submit your application.{% endblock %}</p>
+    </div>
+    <span class="demo-tag">YEAR {{ nav_app.scholarship_year if nav_app else config.DEFAULT_SCHOLARSHIP_YEAR }} &middot; {{ (nav_app.status|upper) if nav_app else 'DRAFT' }}</span>
+  </div>
+
+  {% set step_routes = [
+    ('personal', 'student.personal', 'Personal & Family'),
+    ('academic', 'student.academic', 'Academic Details'),
+    ('documents', 'student.documents', 'Document Upload'),
+    ('validation', 'student.validate_application', 'OCR Validation'),
+    ('submit', 'student.submit_application', 'Declaration & Submit')
+  ] %}
+  <nav class="stepper" id="stepper" aria-label="Application steps">
+    {% for key, endpoint, label in step_routes %}
+    {% set done = nav_stages[loop.index0][1] %}
+    {% set is_curr = (active_step == key) or (active_step == 'receipt' and key == 'submit') %}
+    {% set target = url_for('student.receipt') if (nav_app and nav_app.status != 'draft' and key == 'submit') else (url_for('student.dashboard') if (nav_app and nav_app.status != 'draft') else url_for(endpoint)) %}
+    <a class="step {{ 'active' if is_curr else '' }} {{ 'done' if done else '' }}" href="{{ target }}">
+      <b>{{ '✓' if done else loop.index }}</b>{{ label }}
+    </a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<div class="footer">Maatram Foundation &middot; Scholarship Application &amp; Verification System</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Phase 4: OCR &amp; Data Validation — Maatram Foundation{% endblock %}
+{% block page_title %}Phase 4: Data &amp; OCR Document Validation{% endblock %}
+{% block page_subtitle %}Live Tesseract OCR (English + Tamil) cross-checks against your uploaded documents and application data.{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="actions">
+    <div>
+      <h2>OCR Validation Report</h2>
+      <p class="sub">Active Tesseract OCR Languages: <span class="pill info">{{ ocr_langs }} (English + Tamil)</span></p>
+    </div>
+    <form method="post" action="{{ url_for('student.validate_application') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="btn secondary" type="submit">Re-run Validation</button>
+    </form>
+  </div>
+
+  <div class="kpi-grid" aria-label="Validation summary">
+    <div class="kpi"><b>{{ report.counts.total }}</b><span>Checks Run</span></div>
+    <div class="kpi"><b>{{ report.counts.match }}</b><span>Matched / Passed</span></div>
+    <div class="kpi"><b>{{ report.counts.advisory }}</b><span>Mismatches / Review</span></div>
+    <div class="kpi"><b>{{ report.counts.blocking }}</b><span>Blocking Issues</span></div>
+  </div>
+
+  {% if not report.passed %}
+  <div class="result err">
+    <h3>Action required before submission</h3>
+    <p>{{ report.counts.blocking }} required item(s) must be completed or corrected before you can proceed to declaration.</p>
+  </div>
+  {% elif report.counts.advisory > 0 %}
+  <div class="result warn">
+    <h3>&#9888; Manual review advisory</h3>
+    <p>Required sections are complete, and {{ report.counts.advisory }} advisory item(s) were flagged (such as OCR mismatches or unreadable scans). You may edit details/documents and re-run validation, or proceed for administrator review.</p>
+  </div>
+  {% else %}
+  <div class="result">
+    <h3>&#10003; All validation checks passed</h3>
+    <p>Your entered details and uploaded documents matched across automated checks. Proceed to declaration and final submission.</p>
+  </div>
+  {% endif %}
+
+  {% set category_titles = [
+    ('personal', '1. Personal & Family Completeness'),
+    ('academic', '2. Academic Records & Consistency'),
+    ('documents', '3. Uploaded Documents & Integrity'),
+    ('ocr', '4. Tesseract OCR Cross-Checks (English + Tamil)')
+  ] %}
+
+  {% set status_labels = {
+    'match': 'Match / Success',
+    'mismatch': 'Mismatch',
+    'ocr_failed': 'OCR Failed / Unreadable',
+    'pending_review': 'Pending Review',
+    'missing': 'Required / Fix Needed'
+  } %}
+
+  {% for cat_key, cat_title in category_titles %}
+  {% set items = grouped.get(cat_key, []) %}
+  {% if items %}
+  <div class="section">
+    <h3>{{ cat_title }} <span class="pill">{{ items|length }}</span></h3>
+    {% for item in items %}
+    <div class="val-row status-{{ item.status }}">
+      <div>
+        <div>
+          <strong>{{ item.label }}</strong>
+          <span class="pill {{ item.status }}">{{ status_labels.get(item.status, item.status) }}</span>
+        </div>
+        <p class="hint">{{ item.message }}</p>
+        {% if item.entered_value or item.extracted_value %}
+        <p class="hint">
+          {% if item.entered_value %}Entered: <strong>{{ item.entered_value }}</strong>{% endif %}
+          {% if item.entered_value and item.extracted_value %} &nbsp;|&nbsp; {% endif %}
+          {% if item.extracted_value %}Document / OCR: <strong>{{ item.extracted_value }}</strong>{% endif %}
+        </p>
+        {% endif %}
+      </div>
+      {% if item.fix_url %}
+      <a class="btn secondary sm" href="{{ item.fix_url }}">Fix / Edit &rarr;</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endfor %}
+
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('student.documents') }}">&larr; Back</a>
+    <span class="hint">Step 4 of 5</span>
+    <div class="btn-group">
+      <form method="post" action="{{ url_for('student.validate_application') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn secondary" type="submit">Re-run Validation</button>
+      </form>
+      {% if report.passed %}
+      <a class="btn primary" href="{{ url_for('student.submit_application') }}">Proceed to Declaration &rarr;</a>
+      {% else %}
+      <span class="pill err">Fix blocking issues to continue</span>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

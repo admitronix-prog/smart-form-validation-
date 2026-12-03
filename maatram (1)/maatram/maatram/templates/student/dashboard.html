@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Applicant Dashboard — Maatram Foundation{% endblock %}
+{% block page_title %}Applicant Dashboard{% endblock %}
+{% block page_subtitle %}Track your five application stages, manage candidate documents, and inspect validation status.{% endblock %}
+{% block content %}
+{% set done_count = stages|selectattr(1)|list|length %}
+{% set total_stages = stages|length %}
+
+{% if app_row.status != 'draft' %}
+<section class="card">
+  <div class="result">
+    <h3>Application submitted successfully!</h3>
+    <p>Your application was submitted and is locked against edits. Verification status: <strong>{{ app_row.verification_status|replace('_', ' ')|title }}</strong>.</p>
+  </div>
+  {% if app_row.application_no %}
+  <div class="idbox">
+    <small>YOUR APPLICATION ID</small>
+    <strong>{{ app_row.application_no }}</strong>
+  </div>
+  {% endif %}
+  <div class="actions">
+    <a class="btn primary" href="{{ url_for('student.receipt') }}">Open Submission Receipt &amp; Print &rarr;</a>
+  </div>
+</section>
+{% else %}
+<section class="card">
+  <div class="actions">
+    <div>
+      <h2>{{ summary.student.name or 'Welcome, Applicant' }}</h2>
+      <p class="sub">Mobile <span class="mono">{{ student.mobile }}</span> &middot; Aadhaar <span class="mono">{{ masked }}</span></p>
+    </div>
+    <div class="btn-group">
+      {% if not app_row.personal_saved %}
+      <a class="btn primary" href="{{ url_for('student.personal') }}">Start Phase 1 &rarr;</a>
+      {% elif not (app_row.class10_saved and app_row.class12_saved) %}
+      <a class="btn primary" href="{{ url_for('student.academic') }}">Continue Phase 2 &rarr;</a>
+      {% elif docs_count < docs_total %}
+      <a class="btn primary" href="{{ url_for('student.documents') }}">Upload Documents ({{ docs_count }}/{{ docs_total }}) &rarr;</a>
+      {% elif not stages[3][1] %}
+      <a class="btn primary" href="{{ url_for('student.validate_application') }}">Run OCR Validation &rarr;</a>
+      {% else %}
+      <a class="btn primary" href="{{ url_for('student.submit_application') }}">Proceed to Declaration &rarr;</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="hint"><strong>Progress:</strong> {{ done_count }} of {{ total_stages }} phases completed</div>
+    <progress class="meter" max="{{ total_stages }}" value="{{ done_count }}">{{ done_count }}/{{ total_stages }}</progress>
+  </div>
+
+  <div class="section">
+    <h3>Application Stages Overview</h3>
+    <div class="table-scroll">
+      <table class="summary">
+        <tr>
+          <td>1. Personal &amp; Family Details</td>
+          <td>
+            <span class="pill {{ 'ok' if stages[0][1] else '' }}">{{ 'Saved' if stages[0][1] else 'Not started' }}</span>
+            {% if app_row.personal_saved %}
+              &nbsp; {{ summary.student.name }} &middot; {{ summary.siblings|length }} sibling(s)
+            {% endif %}
+          </td>
+          <td><a class="btn secondary sm" href="{{ url_for('student.personal') }}">{{ 'Edit' if stages[0][1] else 'Start' }}</a></td>
+        </tr>
+        <tr>
+          <td>2. Academic Details</td>
+          <td>
+            <span class="pill {{ 'ok' if stages[1][1] else ('warn' if app_row.class10_saved or app_row.class12_saved else '') }}">
+              {{ 'Saved' if stages[1][1] else ('In progress' if app_row.class10_saved or app_row.class12_saved else 'Not started') }}
+            </span>
+            {% if summary.academics.get('class10') or summary.academics.get('class12') %}
+              &nbsp; 10th: <strong>{{ summary.academics.class10.percentage ~ '%' if summary.academics.get('class10') else 'Pending' }}</strong>
+              &middot; 12th: <strong>{{ summary.academics.class12.percentage ~ '%' if summary.academics.get('class12') else 'Pending' }}</strong>
+              {% if summary.academics.get('class12') and summary.academics.class12.cutoff %}
+                &middot; Cutoff: <strong>{{ summary.academics.class12.cutoff }}/200</strong>
+              {% endif %}
+            {% endif %}
+          </td>
+          <td><a class="btn secondary sm" href="{{ url_for('student.academic') }}">{{ 'Edit' if app_row.class10_saved or app_row.class12_saved else 'Start' }}</a></td>
+        </tr>
+        <tr>
+          <td>3. Document Upload</td>
+          <td>
+            <span class="pill {{ 'ok' if stages[2][1] else ('warn' if docs_count > 0 else '') }}">{{ docs_count }} / {{ docs_total }} uploaded</span>
+          </td>
+          <td><a class="btn secondary sm" href="{{ url_for('student.documents') }}">{{ 'Manage' if docs_count > 0 else 'Upload' }}</a></td>
+        </tr>
+        <tr>
+          <td>4. Data &amp; OCR Validation (English + Tamil)</td>
+          <td>
+            <span class="pill {{ 'ok' if stages[3][1] else ('err' if val_counts.blocking > 0 else '') }}">
+              {% if stages[3][1] %}Passed{% elif val_counts.blocking > 0 %}{{ val_counts.blocking }} blocking{% else %}Pending{% endif %}
+            </span>
+            {% if val_counts.advisory > 0 %}
+              &nbsp; <span class="pill warn">{{ val_counts.advisory }} advisory</span>
+            {% endif %}
+          </td>
+          <td><a class="btn secondary sm" href="{{ url_for('student.validate_application') }}">Validate</a></td>
+        </tr>
+        <tr>
+          <td>5. Declaration &amp; Final Submission</td>
+          <td><span class="pill">Ready after Validation</span></td>
+          <td>
+            {% if stages[3][1] %}
+            <a class="btn primary sm" href="{{ url_for('student.submit_application') }}">Review &amp; Submit</a>
+            {% else %}
+            <span class="hint">Complete phases 1–4</span>
+            {% endif %}
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

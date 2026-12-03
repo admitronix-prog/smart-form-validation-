@@ -1,0 +1,73 @@
+<div class="section">
+  <h3>Applicant &amp; Family Summary</h3>
+  <table class="summary">
+    <tr><td>Applicant name</td><td>{{ summary.student.name or '—' }}</td></tr>
+    <tr><td>Date of birth</td><td>{{ summary.student.dob or '—' }}</td></tr>
+    <tr><td>Phone number</td><td class="mono">{{ summary.student.mobile }}</td></tr>
+    <tr><td>Email address</td><td>{{ summary.student.email or '—' }}</td></tr>
+    <tr><td>Aadhaar number (masked)</td><td class="mono">{{ summary.masked_aadhaar }}</td></tr>
+    <tr><td>Community / Religion</td><td>{{ summary.student.community or '—' }} / {{ summary.student.religion or '—' }}</td></tr>
+    <tr><td>First graduate</td><td>{{ summary.student.first_graduate or '—' }}</td></tr>
+    <tr><td>Family situation</td><td>{{ (app_row.family_situation or 'two_parent')|replace('_', ' ')|title }}</td></tr>
+    {% if summary.parents.get('father') %}
+    <tr><td>Father</td><td>{{ summary.parents.father.name }}{% if summary.parents.father.occupation %} ({{ summary.parents.father.occupation }}){% endif %} &middot; Income: {{ summary.parents.father.income if summary.parents.father.income is not none else '—' }}</td></tr>
+    {% endif %}
+    {% if summary.parents.get('mother') %}
+    <tr><td>Mother</td><td>{{ summary.parents.mother.name }}{% if summary.parents.mother.occupation %} ({{ summary.parents.mother.occupation }}){% endif %} &middot; Income: {{ summary.parents.mother.income if summary.parents.mother.income is not none else '—' }}</td></tr>
+    {% endif %}
+    {% if app_row.guardian_name %}
+    <tr><td>Guardian</td><td>{{ app_row.guardian_name }}{% if app_row.guardian_relation %} ({{ app_row.guardian_relation }}){% endif %}</td></tr>
+    {% endif %}
+    <tr><td>Siblings</td><td>{{ summary.siblings|length }} recorded{% if app_row.maatram_sibling %} &middot; Maatram sibling: {{ app_row.maatram_sibling }}{% endif %}</td></tr>
+    {% for kind, label in (('permanent', 'Permanent address'), ('current', 'Current address')) %}
+    {% set a = summary.addresses.get(kind) %}
+    <tr>
+      <td>{{ label }}</td>
+      <td>{% if a %}{{ a.door_no }}, {{ a.street }}, {{ a.area }}, {{ a.taluk }}, {{ a.district }}, {{ a.state }} - <span class="mono">{{ a.pincode }}</span>{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="section">
+  <h3>Academic Records</h3>
+  <div class="grid">
+    {% for level, title in (('class10', '10th Standard'), ('class12', '12th Standard')) %}
+    {% set ac = summary.academics.get(level) %}
+    <div class="table-scroll">
+      <table class="summary">
+        <tr><th colspan="3">{{ title }}{% if ac %} — {{ ac.detail.school_name }} ({{ ac.detail.year_of_passing }}){% endif %}</th></tr>
+        {% if ac %}
+          {% for m in ac.marks %}
+          <tr><td>{{ m.subject_name }}</td><td>{{ m.marks.normalize() }}</td><td>/ {{ m.max_marks }}</td></tr>
+          {% endfor %}
+          <tr class="total-row"><td>Total ({{ ac.percentage }}%)</td><td>{{ ac.obtained }}</td><td>/ {{ ac.max }}</td></tr>
+          {% if ac.cutoff %}
+          <tr><td>Engineering Cutoff</td><td colspan="2"><strong>{{ ac.cutoff }} / 200</strong></td></tr>
+          {% endif %}
+        {% else %}
+          <tr><td colspan="3">Not saved yet.</td></tr>
+        {% endif %}
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="section">
+  <h3>Uploaded Documents</h3>
+  <table class="summary">
+    {% for key, slot in slots.items() %}
+    {% set d = summary.documents.get(key) %}
+    <tr>
+      <td>{{ slot.label }}</td>
+      <td>
+        {% if d %}
+        <a href="{{ url_for('student.view_document', doc_id=d.id) }}" target="_blank" rel="noopener">{{ d.original_name }}</a>
+        <span class="pill">{{ ((d.size_bytes or 0) / 1024)|round(1) }} KB</span>
+        {% else %}Not uploaded{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>

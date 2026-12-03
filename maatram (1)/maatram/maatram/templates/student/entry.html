@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Applicant Entry — Maatram Foundation{% endblock %}
+{% block content %}
+<div class="intro">
+  <div>
+    <h1>Maatram Scholarship Application</h1>
+    <p>Start a new application or resume your saved draft using your registered mobile number.</p>
+  </div>
+  <span class="demo-tag">DEVELOPMENT ENTRY</span>
+</div>
+
+<div class="grid">
+  <section class="card">
+    <h2>Before You Begin</h2>
+    <p class="sub">Keep the following details and scans ready before starting.</p>
+    <div class="notice warn">
+      Temporary development entry. OTP registration and login are not enabled yet, so your mobile number is <strong>not verified</strong>.
+    </div>
+    <table class="summary">
+      <tr><td>Phase 1</td><td>Applicant details, family situation, parents, siblings &amp; addresses</td></tr>
+      <tr><td>Phase 2</td><td>Class 10 (5 subjects) &amp; Class 12 (stream-based) marks + cutoff</td></tr>
+      <tr><td>Phase 3</td><td>Documents saved in a dedicated folder per candidate</td></tr>
+      <tr><td>Phase 4</td><td>Live Tesseract OCR (English + Tamil) validation checks</td></tr>
+      <tr><td>Phase 5</td><td>Declaration, lock, &amp; unique Application ID (<span class="mono">MAA-{{ config.DEFAULT_SCHOLARSHIP_YEAR }}-000001</span>)</td></tr>
+    </table>
+  </section>
+
+  <form method="post" class="card" novalidate>
+    <h2>Sign In / Register</h2>
+    <p class="sub">Aadhaar is required only on your first visit. Returning students only need their mobile number.</p>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="section">
+      <div class="field{% if errors.get('mobile') %} has-error{% endif %}">
+        <label for="mobile">Mobile number *</label>
+        <input id="mobile" name="mobile" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="10-digit mobile number" required>
+        <p class="hint">10-digit Indian mobile number starting with 6–9.</p>
+        {% if errors.get('mobile') %}<p class="err" id="mobile-err">{{ errors['mobile'] }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="section">
+      <div class="field{% if errors.get('aadhaar') %} has-error{% endif %}">
+        <label for="aadhaar">Aadhaar number (needed only the first time)</label>
+        <input id="aadhaar" name="aadhaar" type="text" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="12-digit Aadhaar number">
+        <p class="hint">Encrypted with Fernet and keyed-hashed for duplicate prevention. Never displayed in full.</p>
+        {% if errors.get('aadhaar') %}<p class="err" id="aadhaar-err">{{ errors['aadhaar'] }}</p>{% endif %}
+      </div>
+    </div>
+      <div class="actions">
+        <span class="hint">Your application progress is saved at each step</span>
+        <button class="btn primary" type="submit">Continue &rarr;</button>
+      </div>
+  </form>
+</div>
+{% endblock %}

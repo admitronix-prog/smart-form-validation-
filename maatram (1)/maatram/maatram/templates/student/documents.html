@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Phase 3: Document Upload — Maatram Foundation{% endblock %}
+{% block page_title %}Phase 3: Document Upload{% endblock %}
+{% block page_subtitle %}Upload each required document securely. You can replace a document until final submission.{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="actions">
+    <div>
+      <h2>Phase 3: Document Upload</h2>
+      <p class="sub">Photo: JPG or PNG up to 2 MB. Other documents: JPG, PNG, or PDF up to 5 MB.</p>
+    </div>
+    <span class="pill {{ 'ok' if all_uploaded else 'warn' }}">
+      {{ current.values()|select|list|length }} / {{ slots|length }} ready
+    </span>
+  </div>
+
+  <div class="upload-grid">
+  {% for key, slot in slots.items() %}
+  {% set d = current[key] %}
+  <section class="upload {{ 'is-uploaded' if d else '' }}" id="slot-{{ key }}">
+    <div>
+      <div class="upload-head">
+        <strong>{{ slot.label }} * <span class="pill">{{ 'JPG / PNG · Max 2 MB' if key == 'photo' else 'PDF / JPG / PNG · Max 5 MB' }}</span></strong>
+        <span class="status {{ 'ok' if d else '' }}">{{ 'Uploaded' if d else 'Not uploaded' }}</span>
+      </div>
+
+      {% if d %}
+      <div class="doc-preview">
+        {% if d.mime_type and d.mime_type.startswith('image/') %}
+        <img class="doc-thumb" src="{{ url_for('student.view_document', doc_id=d.id) }}" alt="{{ slot.label }} preview">
+        {% else %}
+        <span class="doc-pdf-badge">PDF</span>
+        {% endif %}
+        <div class="field">
+          <strong title="{{ d.original_name }}">{{ d.original_name }}</strong>
+          <span class="hint">{{ ((d.size_bytes or 0) / 1024)|round(1) }} KB</span>
+        </div>
+        <a class="btn secondary sm" href="{{ url_for('student.view_document', doc_id=d.id) }}" target="_blank" rel="noopener">View</a>
+      </div>
+      {% endif %}
+
+      {% if d and d.quality_note %}
+      <p class="notice warn"><strong>Photo quality tip:</strong> {{ d.quality_note }}</p>
+      {% endif %}
+    </div>
+
+    <form method="post" action="{{ url_for('student.upload_document', slot_key=key) }}" enctype="multipart/form-data" class="upload-form" data-max="{{ slot.max }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {% if key == 'class12' %}
+      <div class="field">
+        <label for="class12_kind">Document type</label>
+        <select id="class12_kind" name="class12_kind">
+          {% for k, v in class12_choices.items() %}
+          <option value="{{ k }}" {% if d and d.doc_type == k %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label for="file-{{ key }}">{{ 'Replace file' if d else 'Choose file' }}</label>
+        <input id="file-{{ key }}" type="file" name="file" accept="{{ '.jpg,.jpeg,.png' if key == 'photo' else '.jpg,.jpeg,.png,.pdf' }}">
+        <p class="status chosen" aria-live="polite"></p>
+      </div>
+      <div class="actions">
+        <button class="btn {{ 'secondary' if d else 'primary' }} sm" type="submit">{{ 'Replace' if d else 'Upload' }}</button>
+      </div>
+    </form>
+  </section>
+  {% endfor %}
+  </div>
+
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('student.academic') }}">&larr; Back</a>
+    <span class="hint">Step 3 of 5</span>
+    {% if all_uploaded %}
+    <a class="btn primary" href="{{ url_for('student.validate_application') }}">Run Validation (English + Tamil OCR) &rarr;</a>
+    {% else %}
+    <span class="hint">Upload all 4 documents to run validation</span>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/documents.js') }}"></script>{% endblock %}

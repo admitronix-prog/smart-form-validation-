@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Registration Complete — Maatram Foundation{% endblock %}
+{% block page_title %}Registration &amp; Submission Complete{% endblock %}
+{% block page_subtitle %}Your scholarship application has been locked and assigned an official Application ID.{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="result">
+    <h3>Application submitted successfully!</h3>
+    <p>
+      Submitted on <strong>{{ app_row.submitted_at.strftime('%d %b %Y, %I:%M %p UTC') if app_row.submitted_at else 'Recorded' }}</strong>
+      &middot; Verification Status: <span class="pill {{ 'ok' if app_row.verification_status == 'ocr_verified' else 'warn' }}">{{ app_row.verification_status|replace('_', ' ')|title }}</span>
+    </p>
+  </div>
+
+  <div class="idbox">
+    <small>YOUR OFFICIAL APPLICATION ID</small>
+    <strong id="application-no">{{ app_row.application_no }}</strong>
+  </div>
+
+  <p class="hint">Keep this Application ID for future reference. All forms and uploads are now locked.</p>
+
+  <div class="actions no-print">
+    <button class="btn secondary" type="button" id="print-receipt-btn">Print acknowledgement</button>
+    <a class="btn primary" href="{{ url_for('student.dashboard') }}">Back to Dashboard</a>
+  </div>
+
+  {% include "student/_review_summary.html" %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/receipt.js') }}"></script>{% endblock %}

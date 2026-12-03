@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, select %}
+{% block title %}Phase 2: Academic Details — Maatram Foundation{% endblock %}
+{% block page_title %}Phase 2: Academic Details{% endblock %}
+{% block page_subtitle %}Enter Class 10 and Class 12 marks separately as printed on the original mark sheets.{% endblock %}
+{% block content %}
+
+<form method="post" novalidate class="card academic" data-max-total="{{ c10_subjects|length }}">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="section" value="class10">
+  <div class="actions">
+    <div>
+      <h2>10th Standard Details</h2>
+      <p class="sub">Fixed 5-subject SSLC / Class 10 structure.</p>
+    </div>
+    <span class="pill {{ 'ok' if app_row.class10_saved else '' }}">{{ 'Saved' if app_row.class10_saved else 'Not saved' }}</span>
+  </div>
+
+  <div class="section">
+    <div class="grid three">
+      {{ field("c10_school_name", "School name *", form, errors) }}
+      {{ select("c10_school_type", "School type *", school_types, form, errors) }}
+      {{ field("c10_board", "Education board *", form, errors, "text", 'placeholder="e.g. State Board, CBSE"') }}
+      {{ field("c10_year_of_passing", "Year of passing *", form, errors, "text", 'inputmode="numeric" maxlength="4" placeholder="e.g. 2024"') }}
+      {{ field("c10_school_address", "School address *", form, errors, "text", 'maxlength="255"', span2=true) }}
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Subject-wise Marks</h3>
+    <div class="grid three">
+      {% for name, mx in c10_subjects %}
+        {{ field("c10_marks_" ~ loop.index0, name ~ " (out of " ~ mx ~ ") *", form, errors, "text", 'inputmode="decimal" class="mark" data-max="' ~ mx ~ '" placeholder="0–' ~ mx ~ '"') }}
+      {% endfor %}
+    </div>
+    <div class="result totals" data-prefix="c10" aria-live="polite">
+      <p>10th Total: <strong class="t-obt">0</strong> / <strong class="t-max">0</strong> &nbsp;|&nbsp; 10th Percentage: <strong class="t-pct">0.00</strong>%</p>
+    </div>
+    <div class="actions">
+      <span class="hint">Calculated automatically from subject marks</span>
+      <button class="btn primary" type="submit">Save Class 10</button>
+    </div>
+  </div>
+</form>
+
+<form method="post" novalidate id="class12" class="card academic">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="section" value="class12">
+  <div class="actions">
+    <div>
+      <h2>12th Standard Details</h2>
+      <p class="sub">Select your Class 12 Group / Stream in the last subsection to enter subject marks.</p>
+    </div>
+    <span class="pill {{ 'ok' if app_row.class12_saved else '' }}">{{ 'Saved' if app_row.class12_saved else 'Not saved' }}</span>
+  </div>
+
+  <div class="section">
+    <div class="grid three">
+      {{ field("c12_school_name", "School name *", form, errors) }}
+      {{ select("c12_school_type", "School type *", school_types, form, errors) }}
+      {{ field("c12_board", "Education board *", form, errors, "text", 'placeholder="e.g. Tamil Nadu HSC, CBSE"') }}
+      {{ field("c12_year_of_passing", "Year of passing *", form, errors, "text", 'inputmode="numeric" maxlength="4" placeholder="e.g. 2026"') }}
+      {{ field("c12_class_teacher_name", "Class teacher name", form, errors, "text", 'maxlength="120" placeholder="Optional"') }}
+      {{ field("c12_class_teacher_phone", "Class teacher phone", form, errors, "tel", 'inputmode="numeric" maxlength="10" placeholder="Optional 10-digit phone"') }}
+      {{ field("c12_school_address", "School address *", form, errors, "text", 'maxlength="255"', span2=true) }}
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>Class 12 Group &amp; Subject Marks</h3>
+    {% if groups %}
+    <div class="field{% if errors.get('c12_group') %} has-error{% endif %}">
+      <label for="c12_group">Group / Stream *</label>
+      <select id="c12_group" name="c12_group" data-groups='{{ group_map|tojson }}' data-saved='{{ form|tojson }}' data-errors='{{ errors|tojson }}'>
+        <option value="">Select your group</option>
+        {% for g in groups %}<option value="{{ g.id }}" {% if form.get('c12_group') == g.id|string %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+      </select>
+      {% if errors.get('c12_group') %}<p class="err">{{ errors['c12_group'] }}</p>{% endif %}
+    </div>
+    <div id="c12-marks" class="grid three"></div>
+    <div class="notice">When Physics, Chemistry, and Mathematics are included in your group, Engineering Cutoff = Maths + (Physics &divide; 2) + (Chemistry &divide; 2).</div>
+    <div class="result totals" data-prefix="c12" aria-live="polite">
+      <p>
+        12th Total: <strong class="t-obt">0</strong> / <strong class="t-max">0</strong>
+        &nbsp;|&nbsp; 12th Percentage: <strong class="t-pct">0.00</strong>%
+        <span class="cutoff-wrap hidden">&nbsp;|&nbsp; Engineering Cutoff: <strong class="t-cutoff">—</strong></span>
+      </p>
+    </div>
+    <div class="actions">
+      <a class="btn secondary" href="{{ url_for('student.personal') }}">&larr; Back</a>
+      <span class="hint">Step 2 of 5</span>
+      <button class="btn primary" type="submit">Save Class 12 &amp; Continue &rarr;</button>
+    </div>
+    {% else %}
+    <p class="notice warn">Class 12 groups have not been configured by the administrator yet, so this section cannot be completed.</p>
+    {% endif %}
+  </div>
+</form>
+
+<div class="actions">
+  <a class="btn secondary" href="{{ url_for('student.dashboard') }}">&larr; Back to Dashboard</a>
+  {% if app_row.class10_saved and app_row.class12_saved %}
+  <a class="btn primary" href="{{ url_for('student.documents') }}">Proceed to Document Upload &rarr;</a>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/academic.js') }}"></script>{% endblock %}
